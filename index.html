@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Checklist CHR Canelles</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sobrio, técnico, oficina de proyectos de ingeniería.
+   IDEA: hoja de control de obra hidráulica; cada parte es un embalse que se llena al avanzar.
+   PICTURE: escalas limnimétricas por parte; tarjetas por fase que se abren en su ficha.
+   COLOUR and TYPE: blanco, tinta, azul embalse, gris hormigón, rojo solo para bloqueante; IBM Plex.
+   LAYOUT: acceso con contraseña; cabecera + escalas; tarjetas por fase y "qué falta"; ficha por fase con comentarios. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e141a);--ink:light-dark(#14191f,#e6edf3);--mut:light-dark(#5c6670,#93a0ad);--line:light-dark(#e2e6ea,#253039);--card:light-dark(#f6f8fa,#151d25);--water:light-dark(#0b5d8a,#3a9bd0);--water2:light-dark(#cfe6f3,#16384d);--ok:light-dark(#1f7a4a,#5cc28b);--part:light-dark(#b07a00,#e0b040);--pend:light-dark(#8a939c,#6d7984);--bad:light-dark(#c0392b,#ff7a6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"IBM Plex Sans Condensed","IBM Plex Sans",sans-serif;font-weight:600;line-height:1.1;text-wrap:balance;margin:0}
+.band{padding:clamp(18px,3vw,40px) max(4vw,16px);max-width:1240px;margin:0 auto}
+button,select,input,textarea{font:inherit;font-size:16px;color:inherit}
+button{min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--card);border-radius:8px;cursor:pointer}
+button.pri{background:var(--water);border-color:var(--water);color:#fff;font-weight:600}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--water);outline-offset:2px}
+a{color:var(--water)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.gate{max-width:520px;margin:10vh auto;padding:0 20px}
+.gate h1{font-size:clamp(28px,5vw,40px);margin-bottom:8px}
+.gate p{color:var(--mut)}
+.gate label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600;margin:14px 0}
+.gate input{min-height:48px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.gate .err{color:var(--bad);min-height:24px;font-size:15px}
+.gate textarea{width:100%;min-height:150px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);font:12px/1.4 ui-monospace,monospace}
+.gate .warn{border-left:3px solid var(--part);padding:8px 12px;background:var(--card);font-size:15px;color:var(--ink)}
+.dam{display:block;width:100%;height:70px;margin-bottom:18px}
+</style>
+<div id="gate" class="gate">
+  <svg class="dam" viewBox="0 0 520 70" aria-hidden="true"><rect x="0" y="34" width="210" height="36" fill="var(--water2)"/><rect x="0" y="34" width="210" height="3" fill="var(--water)"/><path d="M210 6 L232 6 L262 70 L210 70Z" fill="var(--pend)"/><rect x="262" y="58" width="258" height="12" fill="var(--water2)"/></svg>
+  <h1>CHR Canelles – Pla de les Bruixes</h1>
+  <p id="gmsg">Cargando…</p>
+  <form id="login" hidden>
+    <label>Contraseña<input id="pw" type="password" autocomplete="current-password" required></label>
+    <div class="err" id="lerr"></div>
+    <button class="pri" type="submit">Abrir checklist</button>
+  </form>
+  <form id="setup" hidden>
+    <p>Primera puesta en marcha. Elige una contraseña para cifrar los datos del proyecto. <b>No la compartas en el chat</b>: Claude no la necesita.</p>
+    <label>Contraseña (mínimo 10 caracteres)<input id="p1" type="password" autocomplete="new-password" minlength="10" required></label>
+    <label>Repite la contraseña<input id="p2" type="password" autocomplete="new-password" required></label>
+    <div class="err" id="serr"></div>
+    <button class="pri" type="submit">Generar claves</button>
+  </form>
+  <div id="keysout" hidden>
+    <p class="warn">Copia este bloque y pégalo en el chat. Solo permite <b>cifrar</b> datos: sin tu contraseña no sirve para leerlos. Guarda la contraseña en un lugar seguro.</p>
+    <textarea id="kj" readonly aria-label="Bloque de claves"></textarea>
+    <p><button class="pri" id="bkc" type="button">Copiar bloque</button> <span id="kmsg"></span></p>
+  </div>
+</div>
+
+<div id="app" hidden>
+<style>
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:32px;align-items:end;border-bottom:1px solid var(--line)}
+.head h1{font-size:clamp(28px,4vw,44px)}
+.head h1 a{color:inherit;text-decoration:none}
+.head p{color:var(--mut);margin:10px 0 0;max-width:60ch}
+.ver{font-size:14px;color:var(--mut);margin-top:6px}
+.ver b{color:var(--water)}
+.big{font-family:"IBM Plex Sans Condensed",sans-serif;font-size:clamp(42px,6.5vw,68px);font-weight:600;line-height:1;color:var(--water);margin-top:16px}
+.big small{font-size:16px;color:var(--mut);font-weight:500;margin-left:8px;font-family:"IBM Plex Sans",sans-serif}
+.gauges{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.g{display:flex;flex-direction:column;gap:6px;text-decoration:none;color:inherit}
+.tank{position:relative;height:170px;border:2px solid var(--ink);border-top:0;border-radius:0 0 6px 6px;background:var(--card);overflow:hidden}
+.tank .w{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(var(--water2),var(--water));transition:height .8s ease}
+.tank .w::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:var(--water)}
+.tank .t{position:absolute;right:0;top:0;bottom:0;width:10px;background:repeating-linear-gradient(to top,var(--mut) 0 1px,transparent 1px 17px)}
+.tank b{position:absolute;left:8px;top:8px;font:600 22px "IBM Plex Sans Condensed",sans-serif}
+.g .l{font-size:14px;font-weight:600;line-height:1.25}
+.g .s{font-size:13px;color:var(--mut)}
+.note{margin:0 auto;max-width:1240px;padding:10px max(4vw,16px);background:var(--card);border-bottom:1px solid var(--line);font-size:15px}
+@media(max-width:760px){.head{grid-template-columns:1fr}.tank{height:120px}}
+@media(max-width:420px){.gauges{gap:8px}.tank b{font-size:17px}}
+</style>
+<header class="band head">
+  <div>
+    <h1><a href="#">CHR Canelles – Pla de les Bruixes</a></h1>
+    <p>Seguimiento de los 41 puntos del proyecto. Opción 1 (1.795 MW, una fase) y Opción 2 (3.095 MW, dos fases). Entra en cada apartado para ver su estado, lo que falta y los comentarios.</p>
+    <div class="ver" id="ver"></div>
+    <div class="big" id="tot">–<small>avance global</small></div>
+  </div>
+  <div class="gauges" id="gauges"></div>
+</header>
+<div class="note" id="note" hidden></div>
+
+<style>
+.ph{display:flex;align-items:baseline;gap:12px;margin:26px 0 12px}
+.ph h2{font-size:22px}
+.ph span{color:var(--mut);font-size:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{display:flex;flex-direction:column;gap:10px;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--card);text-decoration:none;color:inherit;transition:border-color .15s}
+.card:hover{border-color:var(--water)}
+.card h3{font-size:19px}
+.card .k{font-size:13px;color:var(--mut)}
+.meter{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--water)}
+.dots{display:flex;flex-wrap:wrap;gap:5px}
+.dot{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}
+.card .f{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.card .f b{color:var(--water);font-weight:600}
+.todo a{display:grid;grid-template-columns:40px minmax(0,1fr) 110px;gap:12px;padding:12px 4px;border-top:1px solid var(--line);text-decoration:none;color:inherit;align-items:start}
+.todo a:last-child{border-bottom:1px solid var(--line)}
+.todo a:hover .tt{color:var(--water)}
+.todo .q{font-size:14px;color:var(--mut);margin-top:2px}
+@media(max-width:600px){.todo a{grid-template-columns:30px minmax(0,1fr)}.todo .pill{grid-column:2;justify-self:start}}
+</style>
+<main id="home" class="band"></main>
+
+<style>
+.back{display:inline-flex;align-items:center;gap:6px;text-decoration:none;font-weight:500;min-height:44px}
+.dh{display:flex;flex-wrap:wrap;gap:18px;align-items:end;justify-content:space-between;margin:6px 0 18px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.dh h2{font-size:clamp(26px,3.5vw,38px)}
+.dh .k{color:var(--mut);margin-top:6px}
+.dh .meter{width:220px;height:10px;margin-top:8px}
+.nav{display:flex;gap:10px}
+.pt{border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px;background:var(--bg)}
+.pt .top{display:grid;grid-template-columns:44px minmax(0,1fr) 160px;gap:12px;align-items:start}
+.n{font:600 20px "IBM Plex Sans Condensed",sans-serif;color:var(--mut);text-align:right}
+.pt h3{font-size:19px;font-family:"IBM Plex Sans",sans-serif;font-weight:600;line-height:1.3}
+.pt .meta{font-size:13px;color:var(--mut);margin-top:2px}
+.st{min-height:40px;padding:0 8px;border-radius:20px;border:1px solid var(--line);font-size:14px;font-weight:600;width:100%;background:var(--bg)}
+.pill{font-size:13px;font-weight:600;padding:3px 10px;border-radius:20px;border:1px solid;white-space:nowrap;text-align:center}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin:14px 0 0 56px}
+.two label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--mut)}
+.two label.falta{color:var(--part)}
+.two textarea{color:var(--ink);overflow:hidden;min-height:92px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);resize:vertical;line-height:1.45;font-weight:400}
+.com{margin:14px 0 0 56px}
+.com h4{margin:0 0 6px;font-size:13px;color:var(--mut)}
+.com ul{list-style:none;margin:0 0 8px;padding:0}
+.com li{display:grid;grid-template-columns:90px minmax(0,1fr) 36px;gap:10px;padding:7px 0;border-top:1px dashed var(--line);font-size:15px}
+.com li time{color:var(--mut);font-size:13px;padding-top:2px}
+.com li button{min-height:32px;padding:0;border:0;background:none;color:var(--mut)}
+.com .add{display:flex;gap:8px}
+.com .add input{flex:1;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.empty{color:var(--mut);font-size:14px;margin:0 0 8px}
+@media(max-width:700px){.pt .top{grid-template-columns:30px minmax(0,1fr)}.pt .top select{grid-column:2}.two{grid-template-columns:1fr;margin-left:0}.com{margin-left:0}.com li{grid-template-columns:76px minmax(0,1fr) 30px}}
+</style>
+<section id="detail" class="band" hidden></section>
+
+<style>
+.exp{border-top:1px solid var(--line);margin-top:20px}
+.exp h2{font-size:22px;margin-bottom:8px}
+.exp p{color:var(--mut);margin:0 0 12px;max-width:72ch}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+.exp textarea{width:100%;min-height:100px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);font:13px/1.4 ui-monospace,monospace}
+.msg{font-size:14px;color:var(--water);min-height:22px}
+</style>
+<section class="band exp">
+  <h2>Enviar cambios a Claude</h2>
+  <p>La web muestra siempre la última versión que publica Claude. Lo que cambies aquí (estados, notas, comentarios) se guarda en este navegador. Pulsa «Copiar cambios» y pégalo en el chat: Claude lo incorpora y la próxima versión ya lo tendrá para todos tus dispositivos.</p>
+  <div class="row">
+    <button class="pri" id="bChg">Copiar cambios</button>
+    <button id="bTxt">Copiar resumen completo</button>
+    <button id="bDrop">Descartar mis cambios locales</button>
+    <button id="bOut">Cerrar</button>
+  </div>
+  <textarea id="io" aria-label="Texto para copiar" hidden></textarea>
+  <div class="msg" id="msg"></div>
+</section>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const EST=['Hecho','Parcial','En curso','Pendiente','No aplica'];
+const GOEST=['Resuelta','En curso','Pendiente','Bloqueante'];
+const COL={'Hecho':'--ok','Parcial':'--part','En curso':'--water','Pendiente':'--pend','No aplica':'--pend','Resuelta':'--ok','Bloqueante':'--bad'};
+const PARTES=['A · Estudio y viabilidad','B · Anteproyecto y tramitación','C · Proyecto de ejecución','Ejecución y explotación'];
+const FASES=[[0,'Cribado de emplazamientos',0],[1,'Estudio de viabilidad',0],[2,'Aseguramiento de derechos',1],[3,'Anteproyecto y documentación ambiental',1],[4,'Tramitación administrativa principal',1],[5,'Proyecto de ejecución y autorizaciones',2],[6,'Financiación y contratación',3],[7,'Construcción',3],[8,'Pruebas y puesta en servicio',3],[9,'Explotación y mantenimiento',3]];
+const LKEY='chr-canelles-web-local';
+const ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const b64=a=>{let s='';new Uint8Array(a).forEach(c=>s+=String.fromCharCode(c));return btoa(s)};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmtD=d=>d?d.split('-').reverse().join('/'):'';
+const C=crypto.subtle;
+async function pwKey(pw,salt,it){const base=await C.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  return C.deriveKey({name:'PBKDF2',salt,iterations:it,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['wrapKey','unwrapKey'])}
+let KEYS=null,ENC=null,SRV=null,S=null;
+
+async function boot(){
+  if(!window.isSecureContext||!C){$('gmsg').textContent='Este navegador no permite el cifrado necesario. Abre la web por https con un navegador actualizado.';return}
+  try{
+    const kr=await fetch('keys.json',{cache:'no-store'});
+    if(!kr.ok){$('gmsg').textContent='';$('setup').hidden=false;return}
+    KEYS=await kr.json();
+    const dr=await fetch('data.enc.json',{cache:'no-store'});
+    if(!dr.ok){$('gmsg').textContent='Las claves están listas. Claude todavía no ha publicado los datos cifrados: vuelve en unos minutos.';return}
+    ENC=await dr.json();
+    $('gmsg').textContent='Introduce tu contraseña para ver el checklist.';$('login').hidden=false;$('pw').focus();
+  }catch(e){$('gmsg').textContent='No se ha podido cargar la web. Recarga la página.'}
+}
+$('setup').addEventListener('submit',async e=>{e.preventDefault();const p1=$('p1').value,p2=$('p2').value;
+  if(p1.length<10){$('serr').textContent='Mínimo 10 caracteres.';return}
+  if(p1!==p2){$('serr').textContent='Las contraseñas no coinciden.';return}
+  $('serr').textContent='Generando claves…';
+  try{
+    const kp=await C.generateKey({name:'RSA-OAEP',modulusLength:3072,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['encrypt','decrypt']);
+    const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),it=600000;
+    const wk=await pwKey(p1,salt,it);
+    const wpk=await C.wrapKey('pkcs8',kp.privateKey,wk,{name:'AES-GCM',iv});
+    const pub=await C.exportKey('spki',kp.publicKey);
+    const out={fmt:1,pub:b64(pub),wpk:b64(wpk),salt:b64(salt),iv:b64(iv),it};
+    $('p1').value='';$('p2').value='';$('setup').hidden=true;$('gmsg').textContent='Claves generadas.';
+    $('kj').value='CLAVES-CHR-CANELLES '+JSON.stringify(out);$('keysout').hidden=false;
+  }catch(err){$('serr').textContent='No se han podido generar las claves en este navegador.'}
+});
+$('bkc').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('kj').value);$('kmsg').textContent='Copiado. Pégalo en el chat.'}catch(e){$('kj').select();$('kmsg').textContent='Selecciona el texto y cópialo a mano.'}});
+$('login').addEventListener('submit',async e=>{e.preventDefault();$('lerr').textContent='Abriendo…';
+  try{
+    const wk=await pwKey($('pw').value,ub(KEYS.salt),KEYS.it);
+    const priv=await C.unwrapKey('pkcs8',ub(KEYS.wpk),wk,{name:'AES-GCM',iv:ub(KEYS.iv)},{name:'RSA-OAEP',hash:'SHA-256'},false,['decrypt']);
+    const raw=await C.decrypt({name:'RSA-OAEP'},priv,ub(ENC.k));
+    const ak=await C.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+    const pt=await C.decrypt({name:'AES-GCM',iv:ub(ENC.iv)},ak,ub(ENC.ct));
+    SRV=JSON.parse(new TextDecoder().decode(pt));
+  }catch(err){$('lerr').textContent='Contraseña incorrecta.';return}
+  $('pw').value='';start();
+});
+
+const w=e=>e==='Hecho'||e==='Resuelta'?1:(e==='Parcial'||e==='En curso')?.5:0;
+const pct=it=>{const c=it.filter(x=>x.e!=='No aplica');return c.length?c.reduce((s,x)=>s+w(x.e),0)/c.length:0};
+const P=v=>Math.round(v*100)+' %';
+const partOf=f=>FASES[f][2];
+const sty=e=>`background:color-mix(in srgb,var(${COL[e]}) 15%,transparent);border-color:var(${COL[e]});color:var(${COL[e]})`;
+const pill=e=>`<span class="pill" style="${sty(e)}">${esc(e)}</span>`;
+const clone=o=>JSON.parse(JSON.stringify(o));
+let localTouched=false;
+function start(){
+  let L=null;try{L=JSON.parse(localStorage.getItem(LKEY))}catch(e){}
+  if(L&&L.base===SRV.v&&L.S){S=L.S;localTouched=true;note('Tienes cambios locales sin enviar a Claude. Pulsa «Copiar cambios» al final de la página.')}
+  else{S=clone(SRV);if(L&&L.S&&L.base!==SRV.v){try{localStorage.setItem(LKEY+'-anterior',JSON.stringify(L));localStorage.removeItem(LKEY)}catch(e){}
+    note('Claude ha publicado una versión nueva. Si tenías cambios locales de la versión anterior sin enviar, se han apartado: avísale en el chat.')}}
+  $('gate').hidden=true;$('app').hidden=false;
+  $('ver').innerHTML=`Datos publicados por Claude el <b>${esc(SRV.updated||'')}</b> · versión ${esc(SRV.v)}`;
+  route();
+}
+function note(t){$('note').textContent=t;$('note').hidden=false}
+function save(){localTouched=true;try{localStorage.setItem(LKEY,JSON.stringify({base:SRV.v,S}))}catch(e){}note('Tienes cambios locales sin enviar a Claude. Pulsa «Copiar cambios» al final de la página.')}
+
+function header(){
+  $('tot').innerHTML=P(pct(S.it))+'<small>avance global</small>';
+  $('gauges').innerHTML=PARTES.map((p,i)=>{const it=S.it.filter(x=>partOf(x.f)===i),v=pct(it),h=it.filter(x=>x.e==='Hecho').length;
+    return `<a class="g" href="#parte-${i}"><div class="tank" role="img" aria-label="${esc(p)}: ${P(v)}"><div class="w" style="height:${v*100}%"></div><div class="t"></div><b>${P(v)}</b></div><div class="l">${esc(p)}</div><div class="s">${h} de ${it.length} hechos</div></a>`}).join('');
+}
+function card(href,title,k,items,extra){const v=pct(items);
+  return `<a class="card" href="${href}"><div class="k">${esc(k)}</div><h3>${esc(title)}</h3><div class="meter"><i style="width:${v*100}%"></i></div>
+  <div class="dots">${items.map(x=>`<i class="dot" title="${x.n}: ${esc(x.e)}" style="background:var(${COL[x.e]})"></i>`).join('')}</div>
+  <div class="f"><span>${P(v)} · ${items.filter(x=>x.e==='Hecho'||x.e==='Resuelta').length}/${items.length} hechos</span><b>${extra}</b></div></a>`}
+function home(){
+  let h='';
+  PARTES.forEach((p,i)=>{
+    const ns=S.it.filter(x=>partOf(x.f)===i).map(x=>x.n);
+    h+=`<div class="ph" id="parte-${i}"><h2>${esc(p)}</h2><span>puntos ${ns[0]}–${ns[ns.length-1]}</span></div><div class="cards">`;
+    FASES.filter(f=>f[2]===i).forEach(f=>{const it=S.it.filter(x=>x.f===f[0]),open=it.filter(x=>x.e!=='Hecho'&&x.e!=='No aplica').length,com=it.reduce((s,x)=>s+x.c.length,0);
+      h+=card('#fase-'+f[0],f[1],'Fase '+f[0]+(com?' · '+com+' comentario'+(com>1?'s':''):''),it,open?open+' por cerrar ›':'Completa ✓')});
+    if(i===0){const open=S.go.filter(g=>g.e!=='Resuelta').length,bl=S.go.filter(g=>g.e==='Bloqueante').length;
+      h+=card('#go','Condiciones del GO','Comprobaciones que pueden parar el proyecto',S.go,bl?bl+' bloqueante'+(bl>1?'s':'')+' ›':open+' abiertas ›')}
+    h+='</div>';
+  });
+  const todo=S.it.filter(x=>(x.e==='En curso'||x.e==='Parcial'||(x.e==='Pendiente'&&x.q))&&partOf(x.f)<2);
+  h+=`<div class="ph"><h2>Qué falta ahora</h2><span>${todo.length} puntos abiertos en las partes A y B</span></div><div class="todo">`+
+    todo.map(x=>`<a href="#fase-${x.f}"><span class="n">${x.n}</span><div><div class="tt">${esc(x.a)}</div><div class="q">${esc(x.q)}</div></div>${pill(x.e)}</a>`).join('')+'</div>';
+  $('home').innerHTML=h;
+}
+function comments(c,key){
+  return `<div class="com"><h4>Comentarios (${c.length})</h4>${c.length?'<ul>'+c.map((x,j)=>`<li><time>${fmtD(x.d)}</time><span>${esc(x.t)}</span><button data-del="${key}:${j}" aria-label="Borrar comentario">✕</button></li>`).join('')+'</ul>':'<p class="empty">Sin comentarios todavía.</p>'}
+  <div class="add"><input data-new="${key}" placeholder="Añadir comentario: llamada, respuesta, decisión…" aria-label="Nuevo comentario"><button data-addc="${key}">Añadir</button></div></div>`}
+function point(x,i,isGo){const key=(isGo?'g':'i')+i,opts=isGo?GOEST:EST;
+  return `<article class="pt"><div class="top"><span class="n">${x.n}</span><div><h3>${esc(x.a)}</h3><div class="meta">${isGo&&x.o?esc(x.o)+' · ':''}${x.d?'Actualizado '+fmtD(x.d):'Sin actualizar'}</div></div>
+  <select class="st" data-st="${key}" aria-label="Estado de ${x.n}" style="${sty(x.e)}">${opts.map(e=>`<option${e===x.e?' selected':''}>${e}</option>`).join('')}</select></div>
+  <div class="two"><label>Realizado<textarea data-tx="${key}:r">${esc(x.r)}</textarea></label><label class="falta">Lo que falta<textarea data-tx="${key}:q">${esc(x.q)}</textarea></label></div>
+  ${comments(x.c,key)}</article>`}
+const D=$('detail');
+const fit=()=>D.querySelectorAll('textarea').forEach(t=>{t.style.height='auto';t.style.height=(t.scrollHeight+2)+'px'});
+function detail(id){let title,k,items,html,nav='';
+  if(id==='go'){title='Condiciones del GO';k='El punto 10 (go/no-go) se decide cuando estén resueltas.';items=S.go;html=S.go.map((g,i)=>point(g,i,true)).join('')}
+  else{const f=+id;title='Fase '+f+' · '+FASES[f][1];k=PARTES[FASES[f][2]];items=S.it.filter(x=>x.f===f);html=S.it.map((x,i)=>x.f===f?point(x,i,false):'').join('');
+    nav=`<div class="nav">${f>0?`<a class="back" href="#fase-${f-1}">‹ Fase ${f-1}</a>`:''}${f<9?`<a class="back" href="#fase-${f+1}">Fase ${f+1} ›</a>`:''}</div>`}
+  const v=pct(items);
+  D.innerHTML=`<a class="back" href="#">‹ Volver al resumen</a><div class="dh"><div><h2>${esc(title)}</h2><div class="k">${esc(k)}</div><div class="meter"><i style="width:${v*100}%"></i></div><div class="k">${P(v)} · ${items.filter(x=>x.e==='Hecho'||x.e==='Resuelta').length} de ${items.length} cerrados</div></div>${nav}</div>${html}`;
+  fit()}
+const cur=()=>location.hash.slice(1).replace('fase-','');
+function route(){if(!S)return;const h=location.hash.slice(1),m=h.match(/^fase-(\d)$/);header();
+  if(m||h==='go'){$('home').hidden=true;D.hidden=false;detail(m?m[1]:'go');window.scrollTo(0,0)}
+  else{D.hidden=true;$('home').hidden=false;home();const t=h&&document.getElementById(h);if(t)t.scrollIntoView()}}
+const get=key=>key[0]==='g'?S.go[+key.slice(1)]:S.it[+key.slice(1)];
+D.addEventListener('change',e=>{const el=e.target;if(!el.dataset.st)return;const x=get(el.dataset.st);x.e=el.value;x.d=today();el.setAttribute('style',sty(x.e));header();save()});
+D.addEventListener('input',e=>{const el=e.target;if(!el.dataset.tx)return;el.style.height='auto';el.style.height=(el.scrollHeight+2)+'px';const[k,f]=el.dataset.tx.split(':');const x=get(k);x[f]=el.value;x.d=today();save()});
+function addC(key){const inp=D.querySelector(`[data-new="${key}"]`);const t=inp.value.trim();if(!t)return;const x=get(key);x.c.push({d:today(),t});x.d=today();save();detail(cur());const n=D.querySelector(`[data-new="${key}"]`);if(n)n.focus()}
+D.addEventListener('click',e=>{const el=e.target.closest('button');if(!el)return;
+  if(el.dataset.addc)addC(el.dataset.addc);
+  if(el.dataset.del){const[k,j]=el.dataset.del.split(':');get(k).c.splice(+j,1);save();detail(cur())}});
+D.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.new){e.preventDefault();addC(e.target.dataset.new)}});
+window.addEventListener('hashchange',route);
+
+const msg=t=>{$('msg').textContent=t};
+async function copy(t,ok){try{await navigator.clipboard.writeText(t);$('io').hidden=true;msg(ok)}catch(e){$('io').hidden=false;$('io').value=t;$('io').select();msg('No se pudo copiar automáticamente: el texto está en el cuadro, cópialo a mano.')}}
+function diff(){const out=[];const cmp=(a,b,lab)=>{const ch=[];
+    if(a.e!==b.e)ch.push(`estado: ${b.e} → ${a.e}`);
+    if(a.r!==b.r)ch.push(`realizado: «${a.r}»`);
+    if(a.q!==b.q)ch.push(`falta: «${a.q}»`);
+    const bc=b.c.map(c=>c.d+'|'+c.t),ac=a.c.map(c=>c.d+'|'+c.t);
+    a.c.forEach(c=>{if(!bc.includes(c.d+'|'+c.t))ch.push(`comentario nuevo (${fmtD(c.d)}): «${c.t}»`)});
+    b.c.forEach(c=>{if(!ac.includes(c.d+'|'+c.t))ch.push(`comentario borrado: «${c.t}»`)});
+    if(ch.length)out.push(lab+'\n   - '+ch.join('\n   - '))};
+  S.it.forEach((x,i)=>cmp(x,SRV.it[i],`Punto ${x.n}. ${x.a}`));S.go.forEach((g,i)=>cmp(g,SRV.go[i],`Condición GO ${g.n}. ${g.a}`));return out}
+$('bChg').addEventListener('click',()=>{const d=diff();if(!d.length){msg('No hay cambios locales respecto a la versión publicada.');return}
+  copy(`CAMBIOS CHECKLIST CHR CANELLES (sobre la versión ${SRV.v}, ${new Date().toLocaleDateString('es-ES')}):\n`+d.join('\n'),'Cambios copiados. Pégalos en el chat.')});
+const cl=c=>c.map(x=>`\n   · ${fmtD(x.d)}: ${x.t}`).join('');
+$('bTxt').addEventListener('click',()=>{
+  const t=['Checklist CHR Canelles – Pla de les Bruixes · '+new Date().toLocaleDateString('es-ES'),'Avance global: '+P(pct(S.it)),''].concat(
+    S.it.map(x=>`${x.n}. [${x.e}] ${x.a}${x.r?'\n   Realizado: '+x.r:''}${x.q?'\n   Falta: '+x.q:''}${x.d?'\n   Act.: '+fmtD(x.d):''}${cl(x.c)}`),['','Condiciones del GO:'],
+    S.go.map(g=>`${g.n}. [${g.e}] ${g.a}${g.q?'\n   Falta: '+g.q:''}${cl(g.c)}`)).join('\n');
+  copy(t,'Resumen copiado.')});
+let armed=false;
+$('bDrop').addEventListener('click',e=>{const b=e.target;if(!armed){armed=true;b.textContent='Pulsa otra vez para confirmar';setTimeout(()=>{armed=false;b.textContent='Descartar mis cambios locales'},4000);return}
+  armed=false;b.textContent='Descartar mis cambios locales';try{localStorage.removeItem(LKEY)}catch(x){}S=clone(SRV);$('note').hidden=true;route();msg('Vuelves a la versión publicada.')});
+$('bOut').addEventListener('click',()=>{S=null;SRV=null;$('app').hidden=true;$('gate').hidden=false;$('gmsg').textContent='Introduce tu contraseña para ver el checklist.';$('lerr').textContent='';location.hash=''});
+
+boot();
+}
+</script>
+</body>
+</html>
